@@ -2,24 +2,106 @@ import java.util.ArrayList;
 import java.util.Scanner;
 
 public class ProjectContact {
-
     static Scanner input = new Scanner(System.in);
+    // kept contacts here in case of reuse? replaced with personalList depending on account
     static ArrayList<Contact> contacts = new ArrayList<>();
+    // for now creates new list, but will load all existing accounts eventually
+    AccountsList accountList = new AccountsList();
+    // creates empty account to fill in and update for session use
+    static Account currentAccount = new Account();
+    // account's own contact list to add to and remove from
+    static ArrayList<Contact> currentContactList = currentAccount.getPersonalList();
 
-    public static void main(String[] args) {
+    public void main(String[] args) {
 
         System.out.println("========================");
         System.out.println("     PROJECT CONTACT");
         System.out.println("========================");
 
-        System.out.print("Enter username: ");
-        String username = input.nextLine();
+        // Login system
 
-        System.out.print("Enter password: ");
-        String password = input.nextLine();
+        // Prompts to log in to existing account or make a new one
+        System.out.println("Please enter an integer to make selections:");
+        System.out.println("1. Log in");
+        System.out.println("2. Sign up");
+        String userInput = input.nextLine();
 
-        System.out.println("\nWelcome, " + username + "!");
+        // uses switch to check for option
+        boolean validOption = false;
+        while (!validOption){
+            switch(userInput){
+                // case 1 - log in with existing
+                case "1":
+                    // prompt for username
+                    System.out.print("Enter username (case sensitive): ");
+                    String usernameInput = input.nextLine();
+                    // prompt for password
+                    System.out.print("Enter password (case sensitive): ");
+                    String passwordInput = input.nextLine();
+                    // check if account exists, boolean needed or no?
+                    boolean existingAccount = false;
+                    for (Account account : accountList.existingAccounts){
+                        if (usernameInput == account.getUsername()){
+                            existingAccount = true;
+                            // check if password to existing account is correct
+                            if (existingAccount && passwordInput == account.getPassword()){
+                                // set currentAccount attributes to logged in account for future use and reference
+                                currentAccount.setUsername(usernameInput);
+                                currentAccount.setPassword(passwordInput);
+                                // notify the user
+                                System.out.println("Login succesful!");
+                                // end the loop
+                                validOption = true;
+                                break;
+                            // if password is incorrect
+                            } else if (passwordInput != account.getPassword()){
+                                // notify and close the program to redo login
+                                System.out.println("Incorrect username or password.  Please try again.");
+                                System.exit(0);
+                            }
+                        // if account does not exist
+                        } else if (usernameInput != account.getUsername()){
+                            // notify and attempt the loop again
+                            System.out.println("Login failed.  Try again or create an account.");
+                            break;
+                        }
+                    }
+                // case 2 - create account
+                case "2":
+                    // prompt for username
+                    System.out.print("Create a username (case sensitive): ");
+                    String username = input.nextLine();
+                    // prompt for password
+                    System.out.print("Create a password (case sensitive): ");
+                    String password = input.nextLine();
+                    // confirm password, check if it matches
+                    System.out.print("Confirm your password: ");
+                    String confirmedPassword = input.nextLine();
+                    // create new instance of their account including personal contacts list
+                    if (password == confirmedPassword){
+                        // use previous input to create an account instance
+                        // Account class already provides new empty ArrayList to store Contacts
+                        currentAccount.setUsername(username);
+                        currentAccount.setPassword(password);
+                        accountList.existingAccounts.add(currentAccount);
+                        // notify
+                        System.out.println("Created a new account successfully! Logging in...");
+                    }
+                    validOption = true;
+                    break;
+                // default for any invalid inputs
+                default:
+                    System.out.println("Please select a valid option and try again.");
+                    userInput = input.nextLine();
+            }
+        }
 
+        // main menu
+        // the menu and its functions have yet to be updated with account details
+
+        // set which ArrayList to edit based on login account
+        String currentUser = currentAccount.getUsername();
+        System.out.println("\nWelcome, " + currentUser + "!");
         boolean running = true;
 
         while (running) {
@@ -73,7 +155,6 @@ public class ProjectContact {
 
     // ADD CONTACT
     static void addContact() {
-
         System.out.println("\n--- ADD CONTACT ---");
 
         System.out.print("Name: ");
@@ -85,8 +166,7 @@ public class ProjectContact {
         System.out.print("Email: ");
         String email = input.nextLine();
 
-        contacts.add(new Contact(name, phone, email));
-
+        currentContactList.add(new Contact(name, phone, email));
         System.out.println("Contact added successfully.");
     }
 
@@ -96,46 +176,35 @@ public class ProjectContact {
 
         System.out.println("\n--- CONTACT LIST ---");
 
-        if (contacts.isEmpty()) {
+        if (currentContactList.isEmpty()) {
             System.out.println("No contacts found.");
             return;
         }
 
-        for (int i = 0; i < contacts.size(); i++) {
+        for (int i = 0; i < currentContactList.size(); i++) {
 
-            System.out.println((i + 1) + ". " + contacts.get(i));
+            System.out.println((i + 1) + ". " + currentContactList.get(i));
         }
     }
 
 
     // REMOVE CONTACT
     static void removeContact() {
-
         viewContacts();
-
-        if (contacts.isEmpty()) {
+        if (currentContactList.isEmpty()) {
             return;
         }
-
         System.out.print("\nEnter contact number to remove: ");
-
         try {
-
             int number = Integer.parseInt(input.nextLine());
-
-            if (number >= 1 && number <= contacts.size()) {
-
-                Contact removed = contacts.remove(number - 1);
-
+            if (number >= 1 && number <= currentContactList.size()) {
+                Contact removed = currentContactList.remove(number - 1);
                 System.out.println(
                         removed.name + " was removed."
                 );
-
             } else {
-
                 System.out.println("Invalid contact number.");
             }
-
         } catch (Exception e) {
 
             System.out.println("Please enter a valid number.");
@@ -148,19 +217,15 @@ public class ProjectContact {
 
         viewContacts();
 
-        if (contacts.isEmpty()) {
+        if (currentContactList.isEmpty()) {
             return;
         }
-
         System.out.print("\nEnter contact number to edit: ");
 
         try {
-
             int number = Integer.parseInt(input.nextLine());
-
-            if (number >= 1 && number <= contacts.size()) {
-
-                Contact contact = contacts.get(number - 1);
+            if (number >= 1 && number <= currentContactList.size()) {
+                Contact contact = currentContactList.get(number - 1);
 
                 System.out.print("New Name: ");
                 contact.name = input.nextLine();
@@ -172,14 +237,11 @@ public class ProjectContact {
                 contact.email = input.nextLine();
 
                 System.out.println("Contact updated.");
-
             } else {
-
                 System.out.println("Invalid contact number.");
             }
 
         } catch (Exception e) {
-
             System.out.println("Please enter a valid number.");
         }
     }
@@ -189,47 +251,105 @@ public class ProjectContact {
     static void searchContact() {
 
         System.out.print("\nEnter name to search: ");
-
         String search = input.nextLine();
-
         boolean found = false;
 
-        for (Contact contact : contacts) {
-
-            if (contact.name.toLowerCase()
-                    .contains(search.toLowerCase())) {
-
+        for (Contact contact : currentContactList) {
+            if (contact.name.toLowerCase().contains(search.toLowerCase())) {
                 System.out.println(contact);
-
                 found = true;
             }
         }
-
         if (!found) {
             System.out.println("No matching contacts found.");
         }
     }
 
 
-    // CONTACT CLASS
+    // CLASSES
+    // Contact class
     static class Contact {
+        // attributes
+        private String name;
+        private String phone;
+        private String email;
 
-        String name;
-        String phone;
-        String email;
-
+        // constructor
         Contact(String name, String phone, String email) {
-
             this.name = name;
             this.phone = phone;
             this.email = email;
         }
 
+        // functions
         public String toString() {
-
             return "Name: " + name
                     + " | Phone: " + phone
                     + " | Email: " + email;
         }
+    }
+
+    // Account class
+    public static class Account {
+        // private attributes
+        private String username;
+        private String password;
+        private ArrayList<Contact> personalList;
+
+        // constructor
+        public Account(){
+            this.username = "";
+            this.password = "";
+            this.personalList = new ArrayList<>();
+        }
+
+        // getters and setters
+        public String getUsername() {
+            return username;
+        }
+        public void setUsername(String username) {
+            this.username = username;
+        }
+        public String getPassword() {
+            return password;
+        }
+        public void setPassword(String password) {
+            this.password = password;
+        }
+        public ArrayList<Contact> getPersonalList() {
+            return personalList;
+        }
+        public void setPersonalList(ArrayList<Contact> personalList) {
+            this.personalList = personalList;
+        }
+    }
+
+//    // ContactList class - I'm not sure if this will be used but I commented it out just in case
+//    public class ContactList {
+//        // attributes
+//        private String name;
+//        private ArrayList<Contact> contacts;
+//        private ArrayList<String> stringsContactList;
+//
+//        // constructor
+//        public ContactList(){
+//            name = "";
+//            contacts = new ArrayList<Contact>();
+//            String stringsContactList = "";
+//        };
+//
+//        // getters
+//        public String getName(){
+//            return name;
+//        };
+//
+//    }
+
+    // AccountsList class
+    public class AccountsList {
+        // attributes
+        private ArrayList<Account> existingAccounts;
+        // make a toString() method instead to be properly written to file?
+        private ArrayList<String> stringsAccountsList;
     }
 }
