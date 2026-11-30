@@ -117,7 +117,7 @@ public class ProjectContact {
             System.out.println("5. Search Contacts");
             System.out.println("6. Log Out");
 
-            System.out.print("Choose an option: ");
+            System.out.print("\nChoose an option: ");
             String choice = input.nextLine();
 
             switch (choice) {
@@ -149,7 +149,7 @@ public class ProjectContact {
                     break;
 
                 default:
-                    System.out.println("Invalid choice. Try again.");
+                    System.out.println("\nInvalid choice. Try again.");
             }
         }
 

@@ -8,8 +8,7 @@
             "type": "jdk",
             "request": "launch",
             "name": "Launch Java App",
-            "mainClass": "${workspaceFolder}/Project Contact/ProjectContact.java",
-            "cwd": "${workspaceFolder}"
+            "mainClass": "${workspaceFolder}/Project Contact/ProjectContact.java"
         },
         {
             "type": "jdk",
