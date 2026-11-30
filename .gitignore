@@ -1,0 +1,7 @@
+*.dll
+*.exe
+*.jmod
+*.jsa
+oracleJdk-27/
+# saved program data (accounts and contacts)
+contacts_data.txt

@@ -1,18 +1,28 @@
+import java.io.File;
+import java.io.FileNotFoundException;
+import java.io.FileWriter;
+import java.io.IOException;
+import java.io.PrintWriter;
 import java.util.ArrayList;
 import java.util.Scanner;
 
 public class ProjectContact {
     static Scanner input = new Scanner(System.in);
+    // file where all accounts and their contacts are saved between runs
+    static final String DATA_FILE = "contacts_data.txt";
     // kept contacts here in case of reuse? replaced with personalList depending on account
     static ArrayList<Contact> contacts = new ArrayList<>();
-    // for now creates new list, but will load all existing accounts eventually
-    AccountsList accountList = new AccountsList();
-    // creates empty account to fill in and update for session use
+    // holds every account; filled from DATA_FILE by loadData() when the program starts
+    static AccountsList accountList = new AccountsList();
+    // the account that is logged in (set during login / sign up)
     static Account currentAccount = new Account();
     // account's own contact list to add to and remove from
     static ArrayList<Contact> currentContactList = currentAccount.getPersonalList();
 
-    public void main(String[] args) {
+    public static void main(String[] args) {
+
+        // load saved accounts and contacts from the file (if it exists)
+        loadData();
 
         System.out.println("========================");
         System.out.println("     PROJECT CONTACT");
@@ -38,34 +48,21 @@ public class ProjectContact {
                     // prompt for password
                     System.out.print("Enter password (case sensitive): ");
                     String passwordInput = input.nextLine();
-                    // check if account exists, boolean needed or no?
-                    boolean existingAccount = false;
-                    for (Account account : accountList.existingAccounts){
-                        if (usernameInput == account.getUsername()){
-                            existingAccount = true;
-                            // check if password to existing account is correct
-                            if (existingAccount && passwordInput == account.getPassword()){
-                                // set currentAccount attributes to logged in account for future use and reference
-                                currentAccount.setUsername(usernameInput);
-                                currentAccount.setPassword(passwordInput);
-                                // notify the user
-                                System.out.println("Login succesful!");
-                                // end the loop
-                                validOption = true;
-                                break;
-                            // if password is incorrect
-                            } else if (passwordInput != account.getPassword()){
-                                // notify and close the program to redo login
-                                System.out.println("Incorrect username or password.  Please try again.");
-                                System.exit(0);
-                            }
-                        // if account does not exist
-                        } else if (usernameInput != account.getUsername()){
-                            // notify and attempt the loop again
-                            System.out.println("Login failed.  Try again or create an account.");
-                            break;
-                        }
+                    // look up the account (use .equals() to compare Strings, not ==)
+                    Account found = findAccount(usernameInput);
+                    if (found != null && found.getPassword().equals(passwordInput)) {
+                        // switch to the real saved account so its contacts are used
+                        currentAccount = found;
+                        currentContactList = found.getPersonalList();
+                        System.out.println("Login successful!");
+                        validOption = true;
+                    } else {
+                        System.out.println("Incorrect username or password. Try again or create an account.");
+                        System.out.println("1. Log in");
+                        System.out.println("2. Sign up");
+                        userInput = input.nextLine();
                     }
+                    break;
                 // case 2 - create account
                 case "2":
                     // prompt for username
@@ -77,17 +74,23 @@ public class ProjectContact {
                     // confirm password, check if it matches
                     System.out.print("Confirm your password: ");
                     String confirmedPassword = input.nextLine();
-                    // create new instance of their account including personal contacts list
-                    if (password == confirmedPassword){
-                        // use previous input to create an account instance
-                        // Account class already provides new empty ArrayList to store Contacts
-                        currentAccount.setUsername(username);
-                        currentAccount.setPassword(password);
-                        accountList.existingAccounts.add(currentAccount);
-                        // notify
+                    if (findAccount(username) != null) {
+                        System.out.println("That username is already taken. Please try again.");
+                    } else if (!password.equals(confirmedPassword)) {
+                        System.out.println("Passwords do not match. Please try again.");
+                    } else {
+                        // create new account (Account class provides an empty contact list)
+                        Account newAccount = new Account();
+                        newAccount.setUsername(username);
+                        newAccount.setPassword(password);
+                        accountList.existingAccounts.add(newAccount);
+                        currentAccount = newAccount;
+                        currentContactList = newAccount.getPersonalList();
+                        // save right away so the new account exists next time
+                        saveData();
                         System.out.println("Created a new account successfully! Logging in...");
+                        validOption = true;
                     }
-                    validOption = true;
                     break;
                 // default for any invalid inputs
                 default:
@@ -141,6 +144,7 @@ public class ProjectContact {
 
                 case "6":
                     running = false;
+                    saveData();
                     System.out.println("Logging out...");
                     break;
 
@@ -150,6 +154,66 @@ public class ProjectContact {
         }
 
         System.out.println("Program closed.");
+    }
+
+
+    // SAVE / LOAD
+    // File format (one item per line, fields separated by "|"):
+    //   ACCOUNT|username|password
+    //   CONTACT|name|phone|email     <- belongs to the ACCOUNT line above it
+
+    // writes every account and its contacts to DATA_FILE (overwrites the old file)
+    static void saveData() {
+        try (PrintWriter writer = new PrintWriter(new FileWriter(DATA_FILE))) {
+            for (Account account : accountList.existingAccounts) {
+                writer.println("ACCOUNT|" + clean(account.getUsername()) + "|" + clean(account.getPassword()));
+                for (Contact c : account.getPersonalList()) {
+                    writer.println("CONTACT|" + clean(c.name) + "|" + clean(c.phone) + "|" + clean(c.email));
+                }
+            }
+        } catch (IOException e) {
+            System.out.println("Could not save data: " + e.getMessage());
+        }
+    }
+
+    // reads DATA_FILE and rebuilds the accounts and their contact lists
+    static void loadData() {
+        File file = new File(DATA_FILE);
+        if (!file.exists()) {
+            return; // first run, nothing saved yet
+        }
+        try (Scanner reader = new Scanner(file)) {
+            Account account = null; // the account that CONTACT lines are added to
+            while (reader.hasNextLine()) {
+                // -1 keeps empty fields (e.g. a contact with no email)
+                String[] parts = reader.nextLine().split("\\|", -1);
+                if (parts[0].equals("ACCOUNT") && parts.length == 3) {
+                    account = new Account();
+                    account.setUsername(parts[1]);
+                    account.setPassword(parts[2]);
+                    accountList.existingAccounts.add(account);
+                } else if (parts[0].equals("CONTACT") && parts.length == 4 && account != null) {
+                    account.getPersonalList().add(new Contact(parts[1], parts[2], parts[3]));
+                }
+            }
+        } catch (FileNotFoundException e) {
+            System.out.println("Could not load data: " + e.getMessage());
+        }
+    }
+
+    // removes "|" from text so it can't break the file format
+    static String clean(String text) {
+        return text.replace("|", "");
+    }
+
+    // returns the account with this username, or null if none exists
+    static Account findAccount(String username) {
+        for (Account account : accountList.existingAccounts) {
+            if (account.getUsername().equals(username)) {
+                return account;
+            }
+        }
+        return null;
     }
 
 
@@ -167,6 +231,7 @@ public class ProjectContact {
         String email = input.nextLine();
 
         currentContactList.add(new Contact(name, phone, email));
+        saveData();
         System.out.println("Contact added successfully.");
     }
 
@@ -199,6 +264,7 @@ public class ProjectContact {
             int number = Integer.parseInt(input.nextLine());
             if (number >= 1 && number <= currentContactList.size()) {
                 Contact removed = currentContactList.remove(number - 1);
+                saveData();
                 System.out.println(
                         removed.name + " was removed."
                 );
@@ -236,6 +302,7 @@ public class ProjectContact {
                 System.out.print("New Email: ");
                 contact.email = input.nextLine();
 
+                saveData();
                 System.out.println("Contact updated.");
             } else {
                 System.out.println("Invalid contact number.");
@@ -346,9 +413,9 @@ public class ProjectContact {
 //    }
 
     // AccountsList class
-    public class AccountsList {
+    public static class AccountsList {
         // attributes
-        private ArrayList<Account> existingAccounts;
+        private ArrayList<Account> existingAccounts = new ArrayList<>();
         // make a toString() method instead to be properly written to file?
         private ArrayList<String> stringsAccountsList;
     }
