@@ -217,6 +217,33 @@ public class ProjectContact {
     }
 
 
+    // EMAIL VALIDATION
+    // checks that the email has an @ with text before it, and a period after the @
+    // with text on both sides of it (e.g. name@example.com)
+    static boolean isValidEmail(String email) {
+        int atIndex = email.indexOf('@');
+        // must have exactly one @, and it can't be the first character
+        if (atIndex <= 0 || atIndex != email.lastIndexOf('@')) {
+            return false;
+        }
+        // must have a period after the @ (not right after it) and not at the very end
+        int dotIndex = email.lastIndexOf('.');
+        return dotIndex > atIndex + 1 && dotIndex < email.length() - 1;
+    }
+
+    // keeps asking for an email until the user enters a valid one
+    static String readValidEmail(String prompt) {
+        while (true) {
+            System.out.print(prompt);
+            String email = input.nextLine().trim();
+            if (isValidEmail(email)) {
+                return email;
+            }
+            System.out.println("Invalid email. It must include an @ symbol and a period (example: name@example.com). Please try again.");
+        }
+    }
+
+
     // ADD CONTACT
     static void addContact() {
         System.out.println("\n--- ADD CONTACT ---");
@@ -227,8 +254,7 @@ public class ProjectContact {
         System.out.print("Phone Number: ");
         String phone = input.nextLine();
 
-        System.out.print("Email: ");
-        String email = input.nextLine();
+        String email = readValidEmail("Email: ");
 
         currentContactList.add(new Contact(name, phone, email));
         saveData();
@@ -299,8 +325,7 @@ public class ProjectContact {
                 System.out.print("New Phone Number: ");
                 contact.phone = input.nextLine();
 
-                System.out.print("New Email: ");
-                contact.email = input.nextLine();
+                contact.email = readValidEmail("New Email: ");
 
                 saveData();
                 System.out.println("Contact updated.");
