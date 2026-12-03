@@ -9,7 +9,8 @@ import java.util.Scanner;
 public class ProjectContact {
     static Scanner input = new Scanner(System.in);
     // file where all accounts and their contacts are saved between runs
-    static final String DATA_FILE = "contacts_data.txt";
+    // kept in the user's home folder so it's the same file no matter where the program is run from
+    static final String DATA_FILE = System.getProperty("user.home") + File.separator + "contacts_data.txt";
     // kept contacts here in case of reuse? replaced with personalList depending on account
     static ArrayList<Contact> contacts = new ArrayList<>();
     // holds every account; filled from DATA_FILE by loadData() when the program starts
