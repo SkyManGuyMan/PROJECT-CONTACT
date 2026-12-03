@@ -218,6 +218,21 @@ public class ProjectContact {
     }
 
 
+    // REQUIRED INPUT
+    // keeps asking until the user enters something that isn't blank
+    static String readRequired(String prompt) {
+        while (true) {
+            System.out.print(prompt);
+            // clean() first, so an entry of only "|" also counts as blank
+            String text = clean(input.nextLine()).trim();
+            if (!text.isEmpty()) {
+                return text;
+            }
+            System.out.println("This field cannot be left blank. Please try again.");
+        }
+    }
+
+
     // EMAIL VALIDATION
     // checks that the email has an @ with text before it, and a period after the @
     // with text on both sides of it (e.g. name@example.com)
@@ -249,11 +264,9 @@ public class ProjectContact {
     static void addContact() {
         System.out.println("\n--- ADD CONTACT ---");
 
-        System.out.print("Name: ");
-        String name = input.nextLine();
+        String name = readRequired("Name: ");
 
-        System.out.print("Phone Number: ");
-        String phone = input.nextLine();
+        String phone = readRequired("Phone Number: ");
 
         String email = readValidEmail("Email: ");
 
@@ -320,11 +333,9 @@ public class ProjectContact {
             if (number >= 1 && number <= currentContactList.size()) {
                 Contact contact = currentContactList.get(number - 1);
 
-                System.out.print("New Name: ");
-                contact.name = input.nextLine();
+                contact.name = readRequired("New Name: ");
 
-                System.out.print("New Phone Number: ");
-                contact.phone = input.nextLine();
+                contact.phone = readRequired("New Phone Number: ");
 
                 contact.email = readValidEmail("New Email: ");
 
